@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "945579025489",
+    "project_id": "metaia-d529f",
+    "storage_bucket": "metaia-d529f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:945579025489:android:12a1a0ee4b0381108a4470",
+        "android_client_info": {
+          "package_name": "metaia.com"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDNL9dfQ4k1dc2vlhLSffHcZVDL0iflMdQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
