@@ -70,6 +70,37 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/images/
+    - assets/images/MEN/shirt/
+    - assets/images/MEN/kurtha/
+    - assets/images/MEN/blazer/
+    - assets/images/MEN/kurtha pyjama/
+    - assets/images/MEN/pants_trousers/
+    - assets/images/MEN/pathani suit/
+    - assets/images/MEN/sherwani/
+    - assets/images/WOMEN/anarkali/
+    - assets/images/WOMEN/blouse/
+    - assets/images/WOMEN/co_ord set/
+    - assets/images/WOMEN/dress/
+    - assets/images/WOMEN/gown/
+    - assets/images/WOMEN/jumpsuit/
+    - assets/images/WOMEN/kurthi/
+    - assets/images/WOMEN/lehenga choli/
+    - assets/images/WOMEN/pants_trousers/
+    - assets/images/WOMEN/salwar/
+    - assets/images/WOMEN/shirt/
+    - assets/images/WOMEN/skirts/
+    - assets/images/WOMEN/suit/
+    - assets/images/WOMEN/tunic/
+    - assets/images/KIDS/dress/
+    - assets/images/KIDS/ethnic set/
+    - assets/images/KIDS/ghagra/
+    - assets/images/KIDS/gown/
+    - assets/images/KIDS/kurtha/
+    - assets/images/KIDS/pants/
+    - assets/images/KIDS/shirt/
+    - assets/images/KIDS/shorts/
+    - assets/images/KIDS/skirts/
+    - assets/images/KIDS/suit/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

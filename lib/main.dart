@@ -1,9 +1,11 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
+import 'main_web.dart' show MetaiaWebApp; // Import web-specific main
 
 // User model
 class AppUser {
@@ -133,8 +135,16 @@ class AuthService {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
-  runApp(const MetaiaApp());
+  
+  // Use different entry points for web and mobile
+  if (kIsWeb) {
+    // For web, use simplified main without Firebase
+    runApp(const MetaiaWebApp());
+  } else {
+    // For mobile, use Firebase  
+    await Firebase.initializeApp();
+    runApp(const MetaiaApp());
+  }
 }
 
 class MetaiaApp extends StatelessWidget {
@@ -254,7 +264,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final _authService = AuthService();
   bool _isLoading = false;
   bool _obscurePassword = true;
-  bool _stayLoggedIn = false;
 
   @override
   void dispose() {
@@ -270,7 +279,6 @@ class _LoginScreenState extends State<LoginScreen> {
       Future.delayed(const Duration(seconds: 1), () {
         if (mounted) {
           setState(() => _isLoading = false);
-          // For now, go directly to home
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(builder: (context) => const HomePage()),
@@ -334,116 +342,172 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF5E6D3),
       body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Form(
               key: _formKey,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 50),
+                  // Logo
+                  Container(
+                    width: 150,
+                    height: 150,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: const Color(0xFF7A1F1F),
+                        width: 4,
+                      ),
+                    ),
+                    child: ClipOval(
+                      child: ColorFiltered(
+                        colorFilter: ColorFilter.mode(
+                          const Color(0xFF7A1F1F).withOpacity(0.8),
+                          BlendMode.modulate,
+                        ),
+                        child: Image.asset(
+                          'assets/images/metaia_logo.png',
+                          width: 150,
+                          height: 150,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 30),
                   const Text(
-                    'Login',
+                    'Welcome to METAIA',
                     style: TextStyle(
-                      fontSize: 40,
+                      fontSize: 28,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF7A1F1F),
                     ),
                   ),
-                  const SizedBox(height: 32),
-                  TextFormField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: InputDecoration(
-                      labelText: 'Email',
-                      hintText: 'Enter your email',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      filled: true,
-                      fillColor: Colors.white,
+                  const SizedBox(height: 8),
+                  Text(
+                    'Login to your account',
+                    style: TextStyle(fontSize: 16, color: Colors.brown[400]),
+                  ),
+                  const SizedBox(height: 40),
+                  // Email/Mobile Input
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(30),
                     ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter email';
-                      }
-                      if (!value.contains('@')) {
-                        return 'Please enter valid email';
-                      }
-                      return null;
-                    },
+                    child: TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: InputDecoration(
+                        hintText: 'Mobile number or Email',
+                        hintStyle: TextStyle(color: Colors.grey[400]),
+                        prefixIcon: Icon(
+                          Icons.email_outlined,
+                          color: Color(0xFF7A1F1F),
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(30),
+                          borderSide: BorderSide.none,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 16,
+                        ),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please enter email or mobile number';
+                        }
+                        return null;
+                      },
+                    ),
                   ),
                   const SizedBox(height: 20),
-                  TextFormField(
-                    controller: _passwordController,
-                    obscureText: _obscurePassword,
-                    decoration: InputDecoration(
-                      labelText: 'Password',
-                      hintText: 'Enter your password',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      filled: true,
-                      fillColor: Colors.white,
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscurePassword
-                              ? Icons.visibility_off
-                              : Icons.visibility,
+                  // Password Input
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: TextFormField(
+                      controller: _passwordController,
+                      obscureText: _obscurePassword,
+                      decoration: InputDecoration(
+                        hintText: 'Password',
+                        hintStyle: TextStyle(color: Colors.grey[400]),
+                        prefixIcon: Icon(
+                          Icons.lock_outline,
+                          color: Color(0xFF7A1F1F),
                         ),
-                        onPressed: () {
-                          setState(() => _obscurePassword = !_obscurePassword);
-                        },
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_off
+                                : Icons.visibility,
+                            color: Colors.grey,
+                          ),
+                          onPressed: () {
+                            setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            );
+                          },
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(30),
+                          borderSide: BorderSide.none,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 16,
+                        ),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please enter password';
+                        }
+                        if (value.length < 6) {
+                          return 'Password must be at least 6 characters';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // Forgot Password
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () {},
+                      child: const Text(
+                        'Forgot Password?',
+                        style: TextStyle(
+                          color: Color(0xFF7A1F1F),
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter password';
-                      }
-                      if (value.length < 6) {
-                        return 'Password must be at least 6 characters';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Checkbox(
-                            value: _stayLoggedIn,
-                            onChanged: (value) {
-                              setState(() => _stayLoggedIn = value ?? false);
-                            },
-                            activeColor: const Color(0xFF7A1F1F),
-                          ),
-                          const Text('Stay logged in?'),
-                        ],
-                      ),
-                      TextButton(
-                        onPressed: () {},
-                        child: const Text(
-                          'Forgot Password?',
-                          style: TextStyle(color: Color(0xFF7A1F1F)),
-                        ),
-                      ),
-                    ],
                   ),
                   const SizedBox(height: 24),
+                  // Login Button
                   ElevatedButton(
                     onPressed: _isLoading ? null : _handleEmailLogin,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF7A1F1F),
+                      backgroundColor: const Color(0xFFD4A521),
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(30),
                       ),
                       minimumSize: const Size(double.infinity, 56),
+                      elevation: 2,
                     ),
                     child: _isLoading
                         ? const SizedBox(
@@ -457,89 +521,113 @@ class _LoginScreenState extends State<LoginScreen> {
                         : const Text(
                             'Login',
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: 18,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                   ),
-                  const SizedBox(height: 16),
-                  Center(
+                  const SizedBox(height: 30),
+                  // Divider
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Divider(color: Colors.brown[300], thickness: 1),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          'OR CONTINUE WITH',
+                          style: TextStyle(
+                            color: Colors.brown[400],
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Divider(color: Colors.brown[300], thickness: 1),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 30),
+                  // Google Sign In Button Only
+                  ElevatedButton(
+                    onPressed: _isLoading ? null : _handleGoogleLogin,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: const Color(0xFF7A1F1F),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                      minimumSize: const Size(double.infinity, 52),
+                      elevation: 0,
+                      side: BorderSide(color: Colors.grey[300]!),
+                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(
-                          "Don't have an account yet? ",
-                          style: TextStyle(color: Colors.grey[700]),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const SignupScreen(),
+                        Container(
+                          height: 24,
+                          width: 24,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white,
+                          ),
+                          child: Center(
+                            child: Text(
+                              'G',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF4285F4),
+                              ),
                             ),
                           ),
-                          child: const Text(
-                            'Register here',
-                            style: TextStyle(
-                              color: Color(0xFF7A1F1F),
-                              fontWeight: FontWeight.bold,
-                            ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Text(
+                          'Google',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF7A1F1F),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 30),
+                  // Register Link
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Expanded(child: Divider(color: Colors.grey[400])),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Text(
-                          'Or login with',
+                      Text(
+                        'New user? ',
+                        style: TextStyle(
+                          color: Colors.brown[600],
+                          fontSize: 14,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const SignupScreen(),
+                          ),
+                        ),
+                        child: const Text(
+                          'Register',
                           style: TextStyle(
-                            color: Colors.grey[600],
-                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF7A1F1F),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
                           ),
                         ),
                       ),
-                      Expanded(child: Divider(color: Colors.grey[400])),
                     ],
                   ),
-                  const SizedBox(height: 24),
-                  Center(
-                    child: InkWell(
-                      onTap: _isLoading ? null : _handleGoogleLogin,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 24, vertical: 12),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.grey[300]!),
-                          borderRadius: BorderRadius.circular(30),
-                          color: Colors.white,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Image.network(
-                              'https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg',
-                              height: 24,
-                              width: 24,
-                            ),
-                            const SizedBox(width: 12),
-                            const Text(
-                              'Sign in with Google',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.black87,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                  const SizedBox(height: 20),
                 ],
               ),
             ),
@@ -1338,8 +1426,10 @@ class _HomePageState extends State<HomePage> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.notifications_outlined,
-                color: Color(0xFF6B4423)),
+            icon: const Icon(
+              Icons.notifications_outlined,
+              color: Color(0xFF6B4423),
+            ),
             onPressed: () {},
           ),
         ],
@@ -1356,9 +1446,10 @@ class _HomePageState extends State<HomePage> {
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   CircleAvatar(
-                    radius: 35,
+                    radius: 32,
                     backgroundColor: const Color(0xFFD4AF37),
                     backgroundImage: widget.userData?.photoURL != null
                         ? NetworkImage(widget.userData!.photoURL!)
@@ -1366,24 +1457,24 @@ class _HomePageState extends State<HomePage> {
                     child: widget.userData?.photoURL == null
                         ? const Icon(
                             Icons.person,
-                            size: 40,
+                            size: 36,
                             color: Colors.white,
                           )
                         : null,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Text(
                     widget.userData?.name ?? 'Guest User',
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 20,
+                      fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   Text(
                     widget.userData?.email ?? '',
-                    style: const TextStyle(color: Colors.white70, fontSize: 14),
+                    style: const TextStyle(color: Colors.white70, fontSize: 13),
                   ),
                 ],
               ),
@@ -1469,7 +1560,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 20.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1551,23 +1642,19 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
             const SizedBox(height: 24),
-            // Men's Collection Title
+            // Collection Title
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  "Men's Collection",
-                  style: TextStyle(
+                Text(
+                  "$selectedCategory's Collection",
+                  style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF6B4423),
                   ),
                 ),
-                const Icon(
-                  Icons.wb_sunny,
-                  color: Color(0xFFD4A574),
-                  size: 24,
-                ),
+                const Icon(Icons.wb_sunny, color: Color(0xFFD4A574), size: 24),
               ],
             ),
             const SizedBox(height: 16),
@@ -1579,19 +1666,133 @@ class _HomeScreenState extends State<HomeScreen> {
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
               childAspectRatio: 0.75,
-              children: [
-                _buildProductCard(context, 'Shirt', 'Men'),
-                _buildProductCard(context, 'T-Shirt', 'Men'),
-                _buildProductCard(context, 'Kurta', 'Men'),
-                _buildProductCard(context, 'Jacket', 'Men'),
-                _buildProductCard(context, 'Blazer', 'Men'),
-                _buildProductCard(context, 'Waistcoat', 'Men'),
-              ],
+              children: _getProductsForCategory(),
             ),
           ],
         ),
       ),
     );
+  }
+
+  List<Widget> _getProductsForCategory() {
+    if (selectedCategory == 'Men') {
+      return [
+        _buildProductCard(
+          context,
+          'Shirt',
+          'Men',
+          'assets/images/MEN/shirt/1.jpg',
+        ),
+        _buildProductCard(
+          context,
+          'Kurta',
+          'Men',
+          'assets/images/MEN/kurtha/1.jpg',
+        ),
+        _buildProductCard(
+          context,
+          'Blazer',
+          'Men',
+          'assets/images/MEN/blazer/1.jpg',
+        ),
+        _buildProductCard(
+          context,
+          'Sherwani',
+          'Men',
+          'assets/images/MEN/sherwani/1.jpg',
+        ),
+        _buildProductCard(
+          context,
+          'Pathani Suit',
+          'Men',
+          'assets/images/MEN/pathani suit/1.jpg',
+        ),
+        _buildProductCard(
+          context,
+          'Pants',
+          'Men',
+          'assets/images/MEN/pants_trousers/1.jpg',
+        ),
+      ];
+    } else if (selectedCategory == 'Women') {
+      return [
+        _buildProductCard(
+          context,
+          'Blouse',
+          'Women',
+          'assets/images/WOMEN/blouse/1.jpg',
+        ),
+        _buildProductCard(
+          context,
+          'Kurthi',
+          'Women',
+          'assets/images/WOMEN/kurthi/1.jpg',
+        ),
+        _buildProductCard(
+          context,
+          'Dress',
+          'Women',
+          'assets/images/WOMEN/dress/1.jpg',
+        ),
+        _buildProductCard(
+          context,
+          'Anarkali',
+          'Women',
+          'assets/images/WOMEN/anarkali/1.jpg',
+        ),
+        _buildProductCard(
+          context,
+          'Lehenga',
+          'Women',
+          'assets/images/WOMEN/lehenga choli/1.jpg',
+        ),
+        _buildProductCard(
+          context,
+          'Gown',
+          'Women',
+          'assets/images/WOMEN/gown/1.jpg',
+        ),
+      ];
+    } else {
+      return [
+        _buildProductCard(
+          context,
+          'Shirt',
+          'Kids',
+          'assets/images/KIDS/shirt/1.jpg',
+        ),
+        _buildProductCard(
+          context,
+          'Kurtha',
+          'Kids',
+          'assets/images/KIDS/kurtha/1.jpg',
+        ),
+        _buildProductCard(
+          context,
+          'Dress',
+          'Kids',
+          'assets/images/KIDS/dress/1.jpg',
+        ),
+        _buildProductCard(
+          context,
+          'Gown',
+          'Kids',
+          'assets/images/KIDS/gown/1.jpg',
+        ),
+        _buildProductCard(
+          context,
+          'Suit',
+          'Kids',
+          'assets/images/KIDS/suit/1.jpg',
+        ),
+        _buildProductCard(
+          context,
+          'Shorts',
+          'Kids',
+          'assets/images/KIDS/shorts/1.jpg',
+        ),
+      ];
+    }
   }
 
   Widget _buildCategoryTab(String title, IconData icon) {
@@ -1639,13 +1840,18 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildProductCard(BuildContext context, String name, String gender) {
+  Widget _buildProductCard(
+    BuildContext context,
+    String name,
+    String gender,
+    String imagePath,
+  ) {
     return InkWell(
       onTap: () {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => DressTypesScreen(gender: gender),
+            builder: (context) => OrderFlowScreen(dressType: name),
           ),
         );
       },
@@ -1666,15 +1872,22 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Expanded(
               child: ClipRRect(
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(16)),
-                child: Container(
-                  color: const Color(0xFFF5F5F5),
-                  child: Icon(
-                    Icons.checkroom,
-                    size: 48,
-                    color: const Color(0xFFD4A574).withOpacity(0.5),
-                  ),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(16),
+                ),
+                child: Image.asset(
+                  imagePath,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Container(
+                      color: const Color(0xFFF5F5F5),
+                      child: Icon(
+                        Icons.checkroom,
+                        size: 48,
+                        color: const Color(0xFFD4A574).withOpacity(0.5),
+                      ),
+                    );
+                  },
                 ),
               ),
             ),
@@ -1702,85 +1915,124 @@ class DressTypesScreen extends StatelessWidget {
 
   const DressTypesScreen({super.key, required this.gender});
 
+  // Get dress types with their image paths based on gender
+  List<Map<String, String>> _getDressTypesWithImages() {
+    if (gender == 'Men') {
+      return [
+        {'name': 'Shirt', 'image': 'assets/images/MEN/shirt/1.jpg'},
+        {'name': 'Kurta', 'image': 'assets/images/MEN/kurtha/1.jpg'},
+        {'name': 'Blazer', 'image': 'assets/images/MEN/blazer/1.jpg'},
+        {'name': 'Sherwani', 'image': 'assets/images/MEN/sherwani/1.jpg'},
+        {
+          'name': 'Pathani Suit',
+          'image': 'assets/images/MEN/pathani suit/1.jpg',
+        },
+        {
+          'name': 'Kurta Pyjama',
+          'image': 'assets/images/MEN/kurtha pyjama/1.jpg',
+        },
+        {'name': 'Pants', 'image': 'assets/images/MEN/pants_trousers/1.jpg'},
+      ];
+    } else if (gender == 'Women') {
+      return [
+        {'name': 'Blouse', 'image': 'assets/images/WOMEN/blouse/1.jpg'},
+        {'name': 'Kurthi', 'image': 'assets/images/WOMEN/kurthi/1.jpg'},
+        {'name': 'Dress', 'image': 'assets/images/WOMEN/dress/1.jpg'},
+        {'name': 'Anarkali', 'image': 'assets/images/WOMEN/anarkali/1.jpg'},
+        {
+          'name': 'Lehenga Choli',
+          'image': 'assets/images/WOMEN/lehenga choli/1.jpg',
+        },
+        {'name': 'Gown', 'image': 'assets/images/WOMEN/gown/1.jpg'},
+        {'name': 'Salwar', 'image': 'assets/images/WOMEN/salwar/1.jpg'},
+        {'name': 'Suit', 'image': 'assets/images/WOMEN/suit/1.jpg'},
+        {'name': 'Jumpsuit', 'image': 'assets/images/WOMEN/jumpsuit/1.jpg'},
+        {'name': 'Skirt', 'image': 'assets/images/WOMEN/skirts/1.jpg'},
+        {'name': 'Tunic', 'image': 'assets/images/WOMEN/tunic/1.jpg'},
+        {'name': 'Co-ord Set', 'image': 'assets/images/WOMEN/co_ord set/1.jpg'},
+      ];
+    } else {
+      return [
+        {'name': 'Shirt', 'image': 'assets/images/KIDS/shirt/1.jpg'},
+        {'name': 'Kurtha', 'image': 'assets/images/KIDS/kurtha/1.jpg'},
+        {'name': 'Dress', 'image': 'assets/images/KIDS/dress/1.jpg'},
+        {'name': 'Gown', 'image': 'assets/images/KIDS/gown/1.jpg'},
+        {'name': 'Suit', 'image': 'assets/images/KIDS/suit/1.jpg'},
+        {'name': 'Shorts', 'image': 'assets/images/KIDS/shorts/1.jpg'},
+        {'name': 'Pants', 'image': 'assets/images/KIDS/pants/1.jpg'},
+        {'name': 'Skirt', 'image': 'assets/images/KIDS/skirts/1.jpg'},
+        {'name': 'Ethnic Set', 'image': 'assets/images/KIDS/ethnic set/1.jpg'},
+        {'name': 'Ghagra', 'image': 'assets/images/KIDS/ghagra/1.jpg'},
+      ];
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final dressTypes = gender == 'Men'
-        ? [
-            'Shirt',
-            'T-Shirt',
-            'Kurta',
-            'Jacket',
-            'Blazer',
-            'Pants',
-            'Suit',
-            'Sherwani',
-          ]
-        : gender == 'Women'
-        ? [
-            'Blouse',
-            'Kurti',
-            'Saree Blouse',
-            'Palazzo',
-            'Salwar',
-            'Dress',
-            'Lehenga',
-            'Anarkali',
-          ]
-        : ['T-Shirt', 'Shirt', 'Dress', 'Kurta', 'Shorts'];
+    final dressTypes = _getDressTypesWithImages();
 
     return Scaffold(
-      appBar: AppBar(title: Text('\'s Collection')),
+      appBar: AppBar(title: Text('$gender\'s Collection')),
       body: GridView.builder(
         padding: const EdgeInsets.all(16),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
-          childAspectRatio: 0.9,
+          childAspectRatio: 0.75,
           crossAxisSpacing: 16,
           mainAxisSpacing: 16,
         ),
         itemCount: dressTypes.length,
         itemBuilder: (context, index) {
+          final item = dressTypes[index];
           return Card(
             elevation: 4,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
             ),
+            clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (context) =>
-                      OrderFlowScreen(dressType: dressTypes[index]),
+                      OrderFlowScreen(dressType: item['name']!),
                 ),
               ),
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.primaries[index % Colors.primaries.length]
-                          .withOpacity(0.6),
-                      Colors.primaries[index % Colors.primaries.length]
-                          .withOpacity(0.3),
-                    ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: Image.asset(
+                      item['image']!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          color: Colors
+                              .primaries[index % Colors.primaries.length]
+                              .withOpacity(0.3),
+                          child: const Icon(
+                            Icons.checkroom,
+                            size: 64,
+                            color: Colors.white,
+                          ),
+                        );
+                      },
+                    ),
                   ),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.checkroom, size: 64, color: Colors.white),
-                    const SizedBox(height: 16),
-                    Text(
-                      dressTypes[index],
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    color: const Color(0xFF7A1F1F),
+                    child: Text(
+                      item['name']!,
                       style: const TextStyle(
-                        fontSize: 18,
+                        fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
                       ),
                       textAlign: TextAlign.center,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           );
